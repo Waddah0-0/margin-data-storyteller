@@ -28,17 +28,19 @@ class DataStorytellerInput(AnswersInput):
         default=None,
         description="The sheet or table to use when the file has several. Asked when not given.",
     )
-    stop_after: Literal["clean", "story"] = Field(
-        default="clean",
+    stop_after: Literal["story", "clean"] = Field(
+        default="story",
         description=(
-            "clean: clean the data and explain every change. story: also find the facts in "
-            "it and tell its story, with charts."
+            "story: clean the data, ask how to analyse and chart it, then write the story with "
+            "visuals, an HTML report, Excel export and a Power BI bundle. clean: only clean the "
+            "table and explain every change."
         ),
+        json_schema_extra={"x-prominent": True},
     )
     output_dir: str | None = Field(
         default=None,
-        description="Folder for the cleaned data (CSV), the cleaning report (JSON), and "
-        "(when stop_after='story') the Power BI project bundle (.pbip.zip). "
+        description="Folder for the cleaned data (CSV & Excel), cleaning report (JSON), "
+        "standalone HTML report with charts, and Power BI project bundle (.pbip.zip). "
         "Nothing is written when empty; in the web UI, written files are offered for download.",
         # margin-api fills in a folder of the run's own and serves the files from it
         json_schema_extra={"format": "output-dir"},
@@ -127,11 +129,24 @@ class StorySetup(BaseModel):
     north_star: str | None = Field(description="The main number of the story.")
     grain: str = Field(description="What one row is.")
     primary_date: str | None = None
+    time_grain: Literal["auto", "day", "week", "month", "quarter", "year"] = Field(
+        default="auto", description="Time period grouping chosen for trends."
+    )
     aggregations: dict[str, Aggregation] = Field(default_factory=dict)
     weights: dict[str, str] = Field(
         default_factory=dict, description="Rates averaged in proportion to another column."
     )
     focus: list[str] = Field(default_factory=list, description="Columns the story focuses on.")
+    dimensions: list[str] = Field(
+        default_factory=list, description="Category columns chosen for chart breakdowns."
+    )
+    chart_styles: list[str] = Field(
+        default_factory=list,
+        description="Chart types requested by the user (line, bars, dumbbell, meter).",
+    )
+    audience: Literal["executive", "analyst", "general"] = Field(
+        default="general", description="Target reader style for the written narrative."
+    )
 
 
 FactKind = Literal[

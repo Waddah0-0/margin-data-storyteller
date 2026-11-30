@@ -95,8 +95,9 @@ def test_the_plan_puts_traps_in_and_heads_every_page_with_a_sure_fact(
 
 def test_the_person_chooses_the_insights(golden: dict[str, Path]) -> None:
     report, main, _ = _facts(str(golden["logistics"]))
-    (insights, context) = story.questions(report, main)
-    assert insights.kind == "multi_choice" and context.kind == "text" and not context.required
+    (insights, audience, context) = story.questions(report, main)
+    assert insights.kind == "multi_choice" and audience.id == "audience"
+    assert context.kind == "text" and not context.required
     pick = insights.choices[-1].value
     _, plan, _ = planned(golden["logistics"], insights=[pick])
     frame = {f.id for f in pulse(report, main)}

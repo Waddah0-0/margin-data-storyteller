@@ -107,12 +107,21 @@ def period_sql(column: str, grain: Grain, numeric: bool) -> str:
 _FREQ = {"day": "D", "week": "W-SUN", "month": "M", "quarter": "Q", "year": "Y"}
 
 
-def build_time(frame: pd.DataFrame, column: str, profile: ColumnProfile) -> TimeAxis | None:
+def build_time(
+    frame: pd.DataFrame,
+    column: str,
+    profile: ColumnProfile,
+    requested_grain: Literal["auto", "day", "week", "month", "quarter", "year"] = "auto",
+) -> TimeAxis | None:
     series = frame[column]
     if series.notna().sum() == 0:
         return None
     numeric = profile.type == "number"
-    grain: Grain = "year" if numeric else choose_grain(series.dropna())
+    grain: Grain = (
+        "year"
+        if numeric
+        else (choose_grain(series.dropna()) if requested_grain == "auto" else requested_grain)
+    )
     labels = period_labels(series, grain, numeric)
     counts = labels.value_counts()
     periods = sorted(counts.index.tolist())

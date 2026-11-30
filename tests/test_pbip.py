@@ -328,6 +328,7 @@ async def test_pbip_zip_only_created_in_story_mode(golden: dict[str, Path], tmp_
     assert [Path(p).name for p in clean_res.data["files"]] == [
         "golden_ecommerce.clean.csv",
         "golden_ecommerce.cleaning.json",
+        "golden_ecommerce.clean.xlsx",
     ]
     assert not list(clean_out.glob("*.pbip.zip"))
 
@@ -338,6 +339,8 @@ async def test_pbip_zip_only_created_in_story_mode(golden: dict[str, Path], tmp_
     assert written == [
         "golden_ecommerce.clean.csv",
         "golden_ecommerce.cleaning.json",
+        "golden_ecommerce.clean.xlsx",
+        "golden_ecommerce.report.html",
         "golden_ecommerce.pbip.zip",
     ]
     assert (story_out / "golden_ecommerce.pbip.zip").is_file()
@@ -1016,6 +1019,8 @@ async def test_pbip_failure_keeps_the_clean_table_and_warns(
     assert [Path(p).name for p in result.data["files"]] == [
         "golden_ecommerce.clean.csv",
         "golden_ecommerce.cleaning.json",
+        "golden_ecommerce.clean.xlsx",
+        "golden_ecommerce.report.html",
     ]
     assert any("Power BI project could not be written" in w for w in result.warnings)
     assert not list(out.glob("*.pbip.zip"))

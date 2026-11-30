@@ -54,6 +54,10 @@ def context(frame: pd.DataFrame, columns: list[ColumnProfile], setup: StorySetup
         for c in usable.values()
         if c.name in focus and c.role == "category" and 2 <= c.distinct <= MAX_DIMENSION_MEMBERS
     ]
+    if setup.dimensions:
+        picked_dims = [d for d in dimensions if d in set(setup.dimensions)]
+        if picked_dims:
+            dimensions = picked_dims
     entities = [
         c.name
         for c in usable.values()
@@ -61,7 +65,7 @@ def context(frame: pd.DataFrame, columns: list[ColumnProfile], setup: StorySetup
     ]
     time = None
     if setup.primary_date and setup.primary_date in usable:
-        time = build_time(frame, setup.primary_date, usable[setup.primary_date])
+        time = build_time(frame, setup.primary_date, usable[setup.primary_date], setup.time_grain)
     return Context(frame, usable, setup, main, count, measures, dimensions, entities, time, noun)
 
 

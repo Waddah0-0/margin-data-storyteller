@@ -52,6 +52,10 @@ class StepRecord:
     question_ids: list[str] = field(default_factory=list)
     cells_changed: int = 0
     emptied: set[int] = field(default_factory=set)
+    filled: dict[str, set[int]] = field(
+        default_factory=dict
+    )  # column -> row indexes filled from empty
+    dropped_columns: set[str] = field(default_factory=set)
     removed_rows: set[int] = field(default_factory=set)
     examples: list[tuple[int, str, str | None]] = field(default_factory=list)  # row, before, after
     failures: list[tuple[int, str]] = field(default_factory=list)  # row, value

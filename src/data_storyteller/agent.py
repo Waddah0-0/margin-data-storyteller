@@ -46,6 +46,7 @@ class DataStorytellerAgent(BaseAgent):
             provisional = cleaning.apply(
                 plan, {q.id: Answer.of(q, q.default, "default") for q in questions}
             )
+            questions += cleaning.option_questions(provisional)
             questions += setup.questions(profile(provisional))
 
         answers: dict[str, Answer] = {}
@@ -87,6 +88,7 @@ class DataStorytellerAgent(BaseAgent):
             )
             answers |= chosen
             plan_ = story.build(data.facts, data.setup.north_star, chosen)
+            data.setup.audience = plan_.audience
             ctx.check_cancelled()
             ctx.report_progress("story", "Writing the story", 0.85)
             rows = f"{len(clean.frame):,} rows, one {data.setup.grain.removeprefix('one ')} each"
@@ -99,6 +101,7 @@ class DataStorytellerAgent(BaseAgent):
                 title=f"What {source.path.name} shows",
                 columns=[c.name for c in columns],
                 warn=ctx.warn,
+                chart_styles=data.setup.chart_styles,
             )
 
         if input.output_dir:

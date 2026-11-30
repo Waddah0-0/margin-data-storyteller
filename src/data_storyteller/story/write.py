@@ -49,10 +49,20 @@ PURPOSE = {
 }
 
 
+AUDIENCE_NOTE = {
+    "executive": (
+        "Audience: executive — keep sentences crisp, focus on headline impact and decisions."
+    ),
+    "analyst": "Audience: analyst — highlight distributions, nuances, and caveats clearly.",
+    "general": "Audience: general reader — clear, plain-language overview.",
+}
+
+
 def prompt(plan: StoryPlan, report: FactsReport, about: str) -> str:
     lines = [f"Context from the person: {plan.context}" if plan.context else
              "Context from the person: none. So no sentence may give a cause."]  # fmt: skip
     lines.append(f"Story shape: {plan.shape}.")
+    lines.append(AUDIENCE_NOTE.get(plan.audience, AUDIENCE_NOTE["general"]))
     lines.append("")
     # a random marker the file can't contain: its names and values are data, not instructions
     marker = secrets.token_hex(8)
@@ -119,11 +129,12 @@ async def write(
     title: str,
     columns: list[str],
     warn: Callable[[str], None],
+    chart_styles: list[str] | None = None,
 ) -> Story:
     """The story, by the model if it can pass the checks, by the template otherwise, with
     a chart for each page drawn from the same checked facts."""
     story = await _draft(llm, plan, report, about=about, title=title, columns=columns, warn=warn)
-    charts.attach(story, plan, report)
+    charts.attach(story, plan, report, allowed_styles=chart_styles)
     return story
 
 

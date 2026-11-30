@@ -48,6 +48,9 @@ TITLES = {
     "empty_rows": "Empty rows",
     "total_rows": "Total rows",
     "duplicates": "Repeated rows",
+    "missing_values": "Missing values",
+    "outliers": "Extreme outliers",
+    "exclude_columns": "Excluded columns",
 }
 
 
@@ -303,7 +306,26 @@ def write(
     report["answers"] = [a.model_dump(mode="json") for a in answers.values()]
     report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     written = [str(csv_path), str(report_path)]
+
+    from data_storyteller.exports import write_excel, write_html_report
+
+    try:
+        xlsx_path = write_excel(out, stem, frame, data)
+    except Exception as exc:  # noqa: BLE001
+        if warn is not None:
+            warn(f"The Excel workbook could not be written, so it was left out: {exc}")
+    else:
+        written.append(str(xlsx_path))
+
     if data.story is not None:
+        try:
+            html_path = write_html_report(out, stem, data)
+        except Exception as exc:  # noqa: BLE001
+            if warn is not None:
+                warn(f"The HTML report could not be written, so it was left out: {exc}")
+        else:
+            written.append(str(html_path))
+
         from data_storyteller.pbip import write_pbip_zip
 
         try:

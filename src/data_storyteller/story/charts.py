@@ -13,16 +13,57 @@ from data_storyteller.facts.base import readable, sentence
 from data_storyteller.models import Chart, ChartPoint, Fact, FactsReport, Story
 from data_storyteller.story.plan import PagePlan, StoryPlan
 
-MAX_CHARTS = 3
+MAX_CHARTS = 4
 MAX_BARS = 8
 
 
-def attach(story: Story, plan: StoryPlan, report: FactsReport) -> None:
+def attach(
+    story: Story,
+    plan: StoryPlan,
+    report: FactsReport,
+    *,
+    allowed_styles: list[str] | None = None,
+) -> None:
     pages = {p.id: p for p in plan.pages}
+    allowed = set(allowed_styles or [])
     for page in story.pages:
         planned = pages.get(page.id)
         if planned is not None and planned.role != "actions":
-            page.charts = build(planned, report)[:MAX_CHARTS]
+            built = build(planned, report)
+            if allowed:
+                filtered = [c for c in built if c.kind in allowed]
+                built = filtered or built
+            page.charts = built[:MAX_CHARTS]
+
+    # Guarantee visuals exist when the dataset has any series or breakdown facts
+    content_pages = [p for p in story.pages if p.role != "actions"]
+    if content_pages and not any(p.charts for p in content_pages):
+        fallback = _fallback_charts(report, allowed)
+        if fallback:
+            content_pages[0].charts = fallback[:MAX_CHARTS]
+
+
+def _fallback_charts(report: FactsReport, allowed: set[str]) -> list[Chart]:
+    charts: list[Chart] = []
+    for fact in report.facts:
+        if fact.kind == "series" and fact.points:
+            charts.append(
+                Chart(
+                    kind="line",
+                    title=fact.title,
+                    fact_id=fact.id,
+                    format=fact.metric_format,
+                    unit=fact.unit,
+                    points=[ChartPoint(label=p.label, value=p.value) for p in fact.points],
+                )
+            )
+        elif fact.kind == "breakdown" and fact.points:
+            charts.append(_breakdown(fact))
+    if allowed:
+        filtered = [c for c in charts if c.kind in allowed]
+        if filtered:
+            return filtered
+    return charts
 
 
 def build(page: PagePlan, report: FactsReport) -> list[Chart]:

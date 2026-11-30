@@ -11,10 +11,13 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass, field
+from typing import Literal, cast
 
 from margin_core import Answer, Choice, Question
 
 from data_storyteller.models import Fact, FactsReport, PageRole, StoryShape
+
+Audience = Literal["executive", "analyst", "general"]
 
 CONFIDENCE = {"high": 1.0, "medium": 0.8, "low": 0.5}
 PAGE_OF: dict[str, PageRole] = {
@@ -57,6 +60,7 @@ class StoryPlan:
     shape: StoryShape
     pages: list[PagePlan] = field(default_factory=list)
     context: str | None = None
+    audience: Audience = "general"
 
     @property
     def facts(self) -> list[Fact]:
@@ -172,6 +176,32 @@ def questions(report: FactsReport, main: str | None) -> list[Question]:
         )
     found.append(
         Question(
+            id="audience",
+            prompt="Who is this report for?",
+            detail="Adjusts how brief or detailed the written story is.",
+            section="The story",
+            choices=[
+                Choice(
+                    value="general",
+                    label="General reader",
+                    detail="Plain-language summary with clear visuals",
+                ),
+                Choice(
+                    value="executive",
+                    label="Executive summary",
+                    detail="Short headline numbers and key takeaways",
+                ),
+                Choice(
+                    value="analyst",
+                    label="Analyst deep-dive",
+                    detail="Detailed comparisons, distributions and caveats",
+                ),
+            ],
+            default="general",
+        )
+    )
+    found.append(
+        Question(
             id="context",
             prompt="Is there anything the data can't know?",
             detail="For example a price change, a campaign or a new competitor, with when it "
@@ -194,8 +224,14 @@ def build(report: FactsReport, main: str | None, answers: dict[str, Answer]) -> 
         chosen_ids = sorted(defaults(options))
     keep = set(chosen_ids) | {f.id for f in ordered if f.kind in ALWAYS}
     context = answers["context"].value if "context" in answers else None
+    raw_audience = answers["audience"].value if "audience" in answers else "general"
+    audience: Audience = (
+        cast(Audience, raw_audience)
+        if raw_audience in ("executive", "analyst", "general")
+        else "general"
+    )
 
-    plan = StoryPlan(shape=shape(report), context=context or None)
+    plan = StoryPlan(shape=shape(report), context=context or None, audience=audience)
     by_role: dict[PageRole, list[Fact]] = {"pulse": list(frame), "drivers": [], "nuance": []}
     for fact in ordered:
         if fact.id in keep and fact not in by_role[PAGE_OF[fact.kind]]:

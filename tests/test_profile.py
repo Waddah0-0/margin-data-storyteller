@@ -103,9 +103,10 @@ def test_personal_values_are_never_shown() -> None:
 
 def test_setup_asks_only_what_it_cannot_tell() -> None:
     asked = {q.id: q for q in setup.questions(list(ORDERS.values()))}
-    assert set(asked) == {"aggregate:widgets", "north_star", "grain"}
+    assert set(asked) == {"aggregate:widgets", "north_star", "grain", "time_grain", "chart_styles"}
     assert asked["north_star"].default == "revenue"
     assert asked["grain"].default == "order_id"
+    assert asked["time_grain"].default == "auto"
 
 
 def test_setup_resolves_answers_against_the_final_columns() -> None:

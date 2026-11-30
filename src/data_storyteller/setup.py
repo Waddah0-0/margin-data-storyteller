@@ -9,6 +9,8 @@ on it.
 
 from __future__ import annotations
 
+from typing import Literal, cast
+
 from margin_core import Answer, Choice, Evidence, Question
 
 from data_storyteller.models import Aggregation, ColumnProfile, StorySetup
@@ -158,6 +160,92 @@ def questions(columns: list[ColumnProfile]) -> list[Question]:
                 default=[c.name for c in ranked[:10]],
             )
         )
+
+    categories = [
+        c for c in columns if not c.personal and c.role == "category" and 2 <= c.distinct <= 20
+    ]
+    if len(categories) >= 2:
+        found.append(
+            Question(
+                id="dimensions",
+                prompt="Which categories should the charts break down?",
+                detail="Picked categories drive the comparison bars and segment shifts.",
+                section="Visualizations",
+                kind="multi_choice",
+                choices=[
+                    Choice(
+                        value=c.name,
+                        label=c.name,
+                        detail=f"{c.distinct:,} groups ({', '.join(c.examples[:3])})",
+                    )
+                    for c in categories[:15]
+                ],
+                default=[c.name for c in categories[:6]],
+            )
+        )
+
+    date_cols = [c for c in dates if c.type == "date"]
+    if date_cols:
+        found.append(
+            Question(
+                id="time_grain",
+                prompt="How should trends over time be grouped?",
+                detail="Auto picks day, week, month or quarter from the date span.",
+                section="Visualizations",
+                choices=[
+                    Choice(value="auto", label="Automatic (best fit for the date span)"),
+                    Choice(value="day", label="Daily"),
+                    Choice(value="week", label="Weekly"),
+                    Choice(value="month", label="Monthly"),
+                    Choice(value="quarter", label="Quarterly"),
+                    Choice(value="year", label="Yearly"),
+                ],
+                default="auto",
+            )
+        )
+
+    style_choices = []
+    if dates:
+        style_choices.append(
+            Choice(
+                value="line", label="Trends over time (line charts)", detail="Time series & spikes"
+            )
+        )
+    if categories:
+        style_choices.append(
+            Choice(
+                value="bars",
+                label="Category comparisons (bar charts)",
+                detail="Top groups and segment gaps",
+            )
+        )
+    if dates and categories:
+        style_choices.append(
+            Choice(
+                value="dumbbell",
+                label="Before vs after shifts (dumbbell charts)",
+                detail="Group movement across periods",
+            )
+        )
+    style_choices.append(
+        Choice(
+            value="meter",
+            label="Concentration & top-share meters",
+            detail="How much the top groups hold",
+        )
+    )
+    if len(style_choices) >= 2:
+        found.append(
+            Question(
+                id="chart_styles",
+                prompt="Which chart types should be included?",
+                detail="Charts are drawn directly from DuckDB-verified numbers.",
+                section="Visualizations",
+                kind="multi_choice",
+                choices=style_choices,
+                default=[ch.value for ch in style_choices],
+            )
+        )
     return found
 
 
@@ -234,6 +322,14 @@ def resolve(
         and (name := key.removeprefix("weight:")) in by_name
     }
     focus = answers["focus"].value if "focus" in answers else []
+    dimensions = answers["dimensions"].value if "dimensions" in answers else []
+    raw_grain = answers["time_grain"].value if "time_grain" in answers else "auto"
+    time_grain: Literal["auto", "day", "week", "month", "quarter", "year"] = (
+        cast(Literal["auto", "day", "week", "month", "quarter", "year"], raw_grain)
+        if raw_grain in ("auto", "day", "week", "month", "quarter", "year")
+        else "auto"
+    )
+    chart_styles = answers["chart_styles"].value if "chart_styles" in answers else []
     grain = answers["grain"].value if "grain" in answers else "record"
     if grain in by_name:
         grain = f"one {_thing(grain)} ({grain})"
@@ -244,9 +340,12 @@ def resolve(
             north_star=north,
             grain=grain,
             primary_date=primary,
+            time_grain=time_grain,
             aggregations=aggregations,
             weights=weights,
             focus=[f for f in focus if f in by_name],
+            dimensions=[d for d in dimensions if d in by_name],
+            chart_styles=[str(s) for s in chart_styles],
         ),
         warnings,
     )
