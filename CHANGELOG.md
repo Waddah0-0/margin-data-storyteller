@@ -4,6 +4,16 @@ All notable changes to this agent are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.1.4] - 2026-12-01
+
+### Changed
+- `stop_after` now defaults to `"story"` and is marked prominent in the UI so charts, narrative, and exports run out of the box.
+
+### Added
+- Optional cleaning questions at Checkpoint 1 for missing values, extreme numeric outliers, and excluded columns.
+- Visualization & narrative controls: breakdown dimensions, time granularity, chart styles, and audience tone.
+- Formatted Excel workbook (`<stem>.clean.xlsx`) and standalone printable HTML report (`<stem>.report.html`) with inline SVG charts.
+
 ## [0.1.3] - 2026-11-27
 
 ### Added
